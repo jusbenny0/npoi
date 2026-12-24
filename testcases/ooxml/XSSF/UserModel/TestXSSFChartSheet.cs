@@ -19,6 +19,7 @@ using NPOI.OpenXmlFormats.Spreadsheet;
 using NPOI.SS.Util;
 using NPOI.XSSF;
 using NPOI.XSSF.UserModel;
+using System.Collections.Generic;
 using NUnit.Framework;using NUnit.Framework.Legacy;
 
 namespace TestCases.XSSF.UserModel
@@ -80,6 +81,33 @@ namespace TestCases.XSSF.UserModel
 
             XSSFChart chart = (cs.CreateDrawingPatriarch() as XSSFDrawing).GetCharts()[0];
             ClassicAssert.IsNull(chart.GetTitle());
+        }
+
+        [Test]
+        public void TestChartIsKeptOnSave()
+        {
+            using XSSFWorkbook wb = XSSFTestDataSamples.OpenSampleWorkbook("chart_sheet.xlsx");
+            CheckChartAnchor(wb);
+
+            using XSSFWorkbook wbBack = XSSFTestDataSamples.WriteOutAndReadBack(wb);
+            CheckChartAnchor(wbBack);
+        }
+
+        private static void CheckChartAnchor(XSSFWorkbook wb)
+        {
+            XSSFDrawing drawing = ((XSSFChartSheet)wb.GetSheetAt(2)).GetDrawingPatriarch();
+            ClassicAssert.AreEqual(1, drawing.GetCTDrawing().SizeOfAbsoluteAnchorArray());
+            ClassicAssert.AreEqual(1, drawing.GetCharts().Count);
+
+            List<XSSFShape> shapes = drawing.GetShapes();
+            ClassicAssert.AreEqual(1, shapes.Count);
+            ClassicAssert.IsTrue(shapes[0] is XSSFGraphicFrame);
+
+            XSSFClientAnchor anchor = (XSSFClientAnchor)shapes[0].GetAnchor();
+            ClassicAssert.AreEqual(34018, anchor.Position.x);
+            ClassicAssert.AreEqual(34018, anchor.Position.y);
+            ClassicAssert.AreEqual(8697232, anchor.Size.cx);
+            ClassicAssert.AreEqual(6281964, anchor.Size.cy);
         }
     }
 }
