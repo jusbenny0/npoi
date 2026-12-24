@@ -1401,7 +1401,15 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
 
         public int SizeOfAbsoluteAnchorArray()
         {
-            return 0;
+            int count = 0;
+            foreach (IEG_Anchor anchor in cellAnchors)
+            {
+                if (anchor is CT_AbsoluteCellAnchor)
+                {
+                    count++;
+                }
+            }
+            return count;
         }
 
         public int SizeOfOneCellAnchorArray()
@@ -1424,7 +1432,7 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
             {
                 return new CT_Drawing();
             }
-            //XmlNodeList childNodes = root.SelectNodes("descendant::xdr:oneCellAnchor|descendant::xdr:twoCellAnchor|descendant::xdr:absCellAnchor", namespaceManager);
+            //XmlNodeList childNodes = root.SelectNodes("descendant::xdr:oneCellAnchor|descendant::xdr:twoCellAnchor|descendant::xdr:absoluteAnchor", namespaceManager);
             XmlNodeList childNodes = xmldoc.SelectNodes("/xdr:wsDr/*", namespaceManager);
             CT_Drawing ctDrawing = new CT_Drawing();
             // handle with-/out AlternateContent wrappers
@@ -1445,7 +1453,7 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
                     CT_OneCellAnchor oneCellAnchor = CT_OneCellAnchor.Parse(node, namespaceManager);
                     ctDrawing.cellAnchors.Add(oneCellAnchor);
                 }
-                else if (node.LocalName == "absCellAnchor")
+                else if (node.LocalName == "absoluteAnchor")
                 {
                     CT_AbsoluteCellAnchor absCellAnchor = CT_AbsoluteCellAnchor.Parse(node, namespaceManager);
                     ctDrawing.cellAnchors.Add(absCellAnchor);
@@ -1471,7 +1479,7 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
                     {
                         anchor = CT_OneCellAnchor.Parse(cnode, namespaceManager);
                     }
-                    else if(cnode.LocalName == "absCellAnchor")
+                    else if(cnode.LocalName == "absoluteAnchor")
                     {
                         anchor = CT_AbsoluteCellAnchor.Parse(cnode, namespaceManager);
                     }
@@ -1704,6 +1712,10 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
                 {
                     absCellAnchor.graphicFrame = CT_GraphicalObjectFrame.Parse(childNode, namespaceManager);
                 }
+                else if (childNode.LocalName == "AlternateContent")
+                {
+                    absCellAnchor.alternateContent = CT_AlternateContent.Parse(childNode, namespaceManager);
+                }
                 else if (childNode.LocalName == "clientData")
                 {
                     absCellAnchor.clientData = CT_AnchorClientData.Parse(childNode, namespaceManager);
@@ -1711,6 +1723,8 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
             }
             return absCellAnchor;
         }
+
+        public CT_AlternateContent alternateContent { get; set; }
 
         public CT_AnchorClientData clientData
         {
@@ -1772,9 +1786,11 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
         }
         public void Write(StreamWriter sw)
         {
-            sw.Write("<xdr:absCellAnchor>");
+            sw.Write("<xdr:absoluteAnchor>");
             if (this.pos!=null)
-                this.pos.Write(sw, "p:pos");
+                this.pos.Write(sw, "xdr:pos");
+            if (this.ext != null)
+                this.ext.Write(sw, "xdr:ext");
             if (this.sp != null)
                 sp.Write(sw, "sp");
             else if (this.connector != null)
@@ -1785,12 +1801,16 @@ namespace NPOI.OpenXmlFormats.Dml.Spreadsheet
                 this.graphicalObjectField.Write(sw, "graphicFrame");
             else if (this.pictureField != null)
                 this.picture.Write(sw, "pic");
+            if (this.alternateContent != null)
+            {
+                this.alternateContent.Write(sw, "AlternateContent");
+            }
 
             if (this.clientData != null)
             {
                 this.clientData.Write(sw, "clientData");
             }
-            sw.Write("</xdr:absCellAnchor>");
+            sw.Write("</xdr:absoluteAnchor>");
         }
     }
     [Serializable]

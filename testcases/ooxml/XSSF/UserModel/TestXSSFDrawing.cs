@@ -157,6 +157,47 @@ namespace TestCases.XSSF.UserModel
             wb2.Close();
         }
         [Test]
+        public void TestAbsoluteAnchors()
+        {
+            const string xml = "<xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">"
+                + "<xdr:absoluteAnchor><xdr:pos x=\"9525\" y=\"19050\"/><xdr:ext cx=\"952500\" cy=\"476250\"/>"
+                + "<xdr:grpSp><xdr:nvGrpSpPr><xdr:cNvPr id=\"2\" name=\"Group 1\"/><xdr:cNvGrpSpPr/></xdr:nvGrpSpPr><xdr:grpSpPr/>"
+                + "<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"3\" name=\"Rectangle 2\"/><xdr:cNvSpPr/></xdr:nvSpPr>"
+                + "<xdr:spPr><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr></xdr:sp>"
+                + "</xdr:grpSp><xdr:clientData/></xdr:absoluteAnchor>"
+                + "<xdr:absoluteAnchor><xdr:pos x=\"0\" y=\"0\"/><xdr:ext cx=\"100\" cy=\"200\"/>"
+                + "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">"
+                + "<mc:Choice xmlns:cx1=\"http://schemas.microsoft.com/office/drawing/2015/9/8/chartex\" Requires=\"cx1\"/><mc:Fallback/>"
+                + "</mc:AlternateContent><xdr:clientData/></xdr:absoluteAnchor></xdr:wsDr>";
+            System.Xml.XmlDocument doc = new System.Xml.XmlDocument();
+            doc.LoadXml(xml);
+
+            using XSSFWorkbook wb1 = new XSSFWorkbook();
+            XSSFDrawing drawing = (XSSFDrawing)wb1.CreateSheet().CreateDrawingPatriarch();
+            drawing.GetCTDrawing().Set(CT_Drawing.Parse(doc, POIXMLDocumentPart.NamespaceManager));
+
+            using XSSFWorkbook wb2 = XSSFTestDataSamples.WriteOutAndReadBack(wb1);
+            drawing = ((XSSFSheet)wb2.GetSheetAt(0)).GetDrawingPatriarch();
+            CT_Drawing ctDrawing = drawing.GetCTDrawing();
+            ClassicAssert.AreEqual(2, ctDrawing.SizeOfAbsoluteAnchorArray());
+            ClassicAssert.IsNotNull(((CT_AbsoluteCellAnchor)ctDrawing.CellAnchors[1]).alternateContent);
+
+            List<XSSFShape> shapes = drawing.GetShapes();
+            ClassicAssert.AreEqual(1, shapes.Count);
+            XSSFShapeGroup group = (XSSFShapeGroup)shapes[0];
+
+            List<XSSFShape> children = drawing.GetShapes(group);
+            ClassicAssert.AreEqual(1, children.Count);
+            foreach (XSSFShape shape in new XSSFShape[] { group, children[0] })
+            {
+                XSSFClientAnchor anchor = (XSSFClientAnchor)shape.GetAnchor();
+                ClassicAssert.AreEqual(9525, anchor.Position.x);
+                ClassicAssert.AreEqual(19050, anchor.Position.y);
+                ClassicAssert.AreEqual(952500, anchor.Size.cx);
+                ClassicAssert.AreEqual(476250, anchor.Size.cy);
+            }
+        }
+        [Test]
         public void TestMultipleDrawings()
         {
             XSSFWorkbook wb = new XSSFWorkbook();

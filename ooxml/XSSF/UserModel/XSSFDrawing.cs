@@ -805,7 +805,7 @@ namespace NPOI.XSSF.UserModel
             
         }
 
-        private static XSSFAnchor GetAnchorFromParent(XmlNode obj)
+        private XSSFAnchor GetAnchorFromParent(XmlNode obj)
         {
             XSSFAnchor anchor = null;
             XmlNode parentNode = obj.ParentNode;
@@ -815,6 +815,11 @@ namespace NPOI.XSSF.UserModel
                     parentNode.LocalName=="absoluteAnchor")
                     break;
                 parentNode = parentNode.ParentNode;
+            }
+            if(parentNode.LocalName == "absoluteAnchor")
+            {
+                CT_AbsoluteCellAnchor ct = CT_AbsoluteCellAnchor.Parse(parentNode, POIXMLDocumentPart.NamespaceManager);
+                return new XSSFClientAnchor(Sheet, ct.pos, ct.ext);
             }
             XmlNode fromNode = parentNode.SelectSingleNode("xdr:from", POIXMLDocumentPart.NamespaceManager);
             if(fromNode==null)
